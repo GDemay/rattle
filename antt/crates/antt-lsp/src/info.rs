@@ -56,7 +56,8 @@ pub fn info(
         &from_disk,
     );
     let mut files = Files::default();
-    let place = Placer::new(path, text, &others, line_col).place(
+    let placer = Placer::new(path, text, &others, line_col);
+    let place = placer.place(
         off,
         token,
         hover,
@@ -70,7 +71,7 @@ pub fn info(
         files: files.listed,
         homes: files.homes,
         place,
-        diagnostics: diagnostics(&*a, text, line_col),
+        diagnostics: diagnostics(&*a, &*placer.here),
         refused: Refusal::of(&*a),
         caught: a.caught(),
     })
@@ -131,7 +132,7 @@ pub fn info_of_a_stretch(
         files: files.listed,
         homes: files.homes,
         place,
-        diagnostics: diagnostics(&*a, text, line_col),
+        diagnostics: diagnostics(&*a, &*placer.here),
         refused: Refusal::of(&*a),
         caught: a.caught(),
     })
@@ -225,7 +226,7 @@ pub fn write_tokens_reading(
             "],\"files\":{},\"files_in\":{},\"diagnostics\":{},\"refused\":{},\"caught\":{}}}",
             json!(files.listed),
             keys_sorted(homes_json(&files.homes)),
-            keys_sorted(diagnostics_json(&diagnostics(a, text, line_col))),
+            keys_sorted(diagnostics_json(&diagnostics(a, &*placer.here))),
             json!(a.refused()),
             keys_sorted(caught_json(&a.caught())),
         )
@@ -386,8 +387,7 @@ impl<'t> Placer<'t> {
     }
 }
 
-fn diagnostics(a: &dyn Analysis, text: &str, line_col: LineCol<'_>) -> Diagnostics {
-    let here = line_col(text);
+fn diagnostics(a: &dyn Analysis, here: &dyn Fn(usize) -> Pos) -> Diagnostics {
     let lc = |o: u32| here(o as usize);
     (a.diagnostics().into_iter())
         .map(|d| {

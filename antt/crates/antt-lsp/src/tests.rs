@@ -1197,7 +1197,12 @@ fn info_renders_the_same_answers_for_the_command_line() {
         })
     }
     let use_at = text.find("use").unwrap();
-    let i = crate::info::info(&[&Stub], "/t.antt", text, use_at, &lc).expect("handled");
+    let indexed = std::cell::Cell::new(false);
+    let i = crate::info::info(&[&Stub], "/t.antt", text, use_at, &|src| {
+        assert!(src != text || !indexed.replace(true), "indexed twice");
+        lc(src)
+    })
+    .expect("handled");
     let r = i.render();
     assert!(r.starts_with("/t.antt:2:1: variable `use`\n"), "{r}");
     assert!(r.contains("  type:        use : Word\n"), "{r}");
